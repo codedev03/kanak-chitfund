@@ -1,0 +1,660 @@
+openapi: 3.1.0
+info:
+  title: Api
+  version: 0.1.0
+  description: Chit Fund Management API
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: groups
+    description: Chit group operations
+  - name: members
+    description: Member operations
+  - name: contributions
+    description: Contribution operations
+  - name: auctions
+    description: Auction operations
+  - name: dashboard
+    description: Dashboard summary operations
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /groups:
+    get:
+      operationId: listGroups
+      tags: [groups]
+      summary: List all chit groups
+      parameters:
+        - name: status
+          in: query
+          required: false
+          description: Filter by status. Defaults to non-archived groups.
+          schema:
+            type: string
+            enum: [active, completed, cancelled, archived, all]
+      responses:
+        "200":
+          description: List of chit groups
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ChitGroup"
+    post:
+      operationId: createGroup
+      tags: [groups]
+      summary: Create a new chit group
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChitGroupInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChitGroup"
+
+  /groups/{groupId}:
+    get:
+      operationId: getGroup
+      tags: [groups]
+      summary: Get a chit group by ID
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Chit group
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChitGroup"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateGroup
+      tags: [groups]
+      summary: Update a chit group
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChitGroupUpdate"
+      responses:
+        "200":
+          description: Updated group
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChitGroup"
+    delete:
+      operationId: deleteGroup
+      tags: [groups]
+      summary: Delete a chit group
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /groups/{groupId}/members:
+    get:
+      operationId: listGroupMembers
+      tags: [members]
+      summary: List members of a group
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of members
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Member"
+    post:
+      operationId: addGroupMember
+      tags: [members]
+      summary: Add a member to a group
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MemberInput"
+      responses:
+        "201":
+          description: Created member
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Member"
+
+  /groups/{groupId}/members/{memberId}:
+    delete:
+      operationId: removeGroupMember
+      tags: [members]
+      summary: Remove a member from a group
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: memberId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /groups/{groupId}/contributions:
+    get:
+      operationId: listGroupContributions
+      tags: [contributions]
+      summary: List contributions for a group
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of contributions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Contribution"
+
+  /contributions:
+    post:
+      operationId: recordContribution
+      tags: [contributions]
+      summary: Record a contribution payment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContributionInput"
+      responses:
+        "201":
+          description: Created contribution
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Contribution"
+
+  /contributions/{contributionId}:
+    patch:
+      operationId: updateContribution
+      tags: [contributions]
+      summary: Update a contribution
+      parameters:
+        - name: contributionId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContributionUpdate"
+      responses:
+        "200":
+          description: Updated contribution
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Contribution"
+    delete:
+      operationId: deleteContribution
+      tags: [contributions]
+      summary: Delete a contribution record
+      parameters:
+        - name: contributionId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /groups/{groupId}/auctions:
+    get:
+      operationId: listGroupAuctions
+      tags: [auctions]
+      summary: List auctions for a group
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of auctions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Auction"
+    post:
+      operationId: recordAuction
+      tags: [auctions]
+      summary: Record an auction result for a group
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AuctionInput"
+      responses:
+        "201":
+          description: Created auction
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Auction"
+
+  /auctions/{auctionId}:
+    delete:
+      operationId: deleteAuction
+      tags: [auctions]
+      summary: Delete an auction record
+      parameters:
+        - name: auctionId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /dashboard/summary:
+    get:
+      operationId: getDashboardSummary
+      tags: [dashboard]
+      summary: Get dashboard summary stats
+      responses:
+        "200":
+          description: Dashboard summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+
+  /groups/{groupId}/collection-status:
+    get:
+      operationId: getCollectionStatus
+      tags: [groups]
+      summary: Get collection status for a group in the current month
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Collection status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CollectionStatus"
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+
+    ChitGroup:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        contribution_amount:
+          type: number
+        total_amount:
+          type: number
+        duration_months:
+          type: integer
+        start_date:
+          type: string
+        status:
+          type: string
+          enum: [active, completed, cancelled, archived]
+        member_count:
+          type: integer
+        months_completed:
+          type: integer
+        created_at:
+          type: string
+      required:
+        - id
+        - name
+        - contribution_amount
+        - total_amount
+        - duration_months
+        - start_date
+        - status
+        - member_count
+        - months_completed
+        - created_at
+
+    ChitGroupInput:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+        contribution_amount:
+          type: number
+        total_amount:
+          type: number
+        duration_months:
+          type: integer
+        start_date:
+          type: string
+      required:
+        - name
+        - contribution_amount
+        - total_amount
+        - duration_months
+        - start_date
+
+    ChitGroupUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+        contribution_amount:
+          type: number
+        status:
+          type: string
+          enum: [active, completed, cancelled, archived]
+        months_completed:
+          type: integer
+
+    Member:
+      type: object
+      properties:
+        id:
+          type: integer
+        group_id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: ["string", "null"]
+        phone:
+          type: ["string", "null"]
+        has_won:
+          type: boolean
+        created_at:
+          type: string
+      required:
+        - id
+        - group_id
+        - name
+        - has_won
+        - created_at
+
+    MemberInput:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+        email:
+          type: ["string", "null"]
+        phone:
+          type: ["string", "null"]
+      required:
+        - name
+
+    Contribution:
+      type: object
+      properties:
+        id:
+          type: integer
+        group_id:
+          type: integer
+        member_id:
+          type: integer
+        member_name:
+          type: string
+        month_number:
+          type: integer
+        amount_paid:
+          type: number
+        paid_on:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [paid, pending, overdue]
+        created_at:
+          type: string
+      required:
+        - id
+        - group_id
+        - member_id
+        - member_name
+        - month_number
+        - amount_paid
+        - status
+        - created_at
+
+    ContributionInput:
+      type: object
+      properties:
+        group_id:
+          type: integer
+        member_id:
+          type: integer
+        month_number:
+          type: integer
+        amount_paid:
+          type: number
+        paid_on:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [paid, pending, overdue]
+      required:
+        - group_id
+        - member_id
+        - month_number
+        - amount_paid
+
+    ContributionUpdate:
+      type: object
+      properties:
+        amount_paid:
+          type: number
+        paid_on:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [paid, pending, overdue]
+
+    Auction:
+      type: object
+      properties:
+        id:
+          type: integer
+        group_id:
+          type: integer
+        month_number:
+          type: integer
+        winner_id:
+          type: integer
+        winner_name:
+          type: string
+        auction_amount:
+          type: number
+        date:
+          type: string
+        notes:
+          type: ["string", "null"]
+        created_at:
+          type: string
+      required:
+        - id
+        - group_id
+        - month_number
+        - winner_id
+        - winner_name
+        - auction_amount
+        - date
+        - created_at
+
+    AuctionInput:
+      type: object
+      properties:
+        month_number:
+          type: integer
+        winner_id:
+          type: integer
+        auction_amount:
+          type: number
+        date:
+          type: string
+        notes:
+          type: ["string", "null"]
+      required:
+        - month_number
+        - winner_id
+        - auction_amount
+        - date
+
+    DashboardSummary:
+      type: object
+      properties:
+        total_groups:
+          type: integer
+        active_groups:
+          type: integer
+        total_members:
+          type: integer
+        total_collected:
+          type: number
+        pending_this_month:
+          type: number
+        auctions_this_month:
+          type: integer
+        recent_contributions:
+          type: array
+          items:
+            $ref: "#/components/schemas/Contribution"
+        upcoming_auctions:
+          type: array
+          items:
+            $ref: "#/components/schemas/ChitGroup"
+      required:
+        - total_groups
+        - active_groups
+        - total_members
+        - total_collected
+        - pending_this_month
+        - auctions_this_month
+        - recent_contributions
+        - upcoming_auctions
+
+    CollectionStatus:
+      type: object
+      properties:
+        group_id:
+          type: integer
+        month_number:
+          type: integer
+        total_members:
+          type: integer
+        paid_count:
+          type: integer
+        pending_count:
+          type: integer
+        total_collected:
+          type: number
+        expected_total:
+          type: number
+        members:
+          type: array
+          items:
+            $ref: "#/components/schemas/Contribution"
+      required:
+        - group_id
+        - month_number
+        - total_members
+        - paid_count
+        - pending_count
+        - total_collected
+        - expected_total
+        - members
